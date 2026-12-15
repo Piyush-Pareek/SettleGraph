@@ -115,6 +115,15 @@ mvn spring-boot:run -Dspring-boot.run.useTestClasspath=true \
   -Dspring-boot.run.arguments="--spring.datasource.url=jdbc:h2:mem:demo;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1 --spring.datasource.username=sa --spring.datasource.password= --spring.jpa.hibernate.ddl-auto=create-drop"
 ```
 
+## Deploy (Render, free)
+
+The repo includes a [`Dockerfile`](Dockerfile) and a [`render.yaml`](render.yaml) Blueprint:
+Render → **New → Blueprint** → pick this repo → **Apply**.
+
+The free live demo runs with the `demo` Spring profile: an in-memory H2 database (MySQL mode) that starts with a
+sample "Goa trip" group, and the page shows a note that data resets when the server restarts or sleeps.
+To use a real MySQL database instead, remove `SPRING_PROFILES_ACTIVE` and set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`.
+
 ## Tests
 
 ```bash

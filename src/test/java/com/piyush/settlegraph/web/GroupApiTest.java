@@ -113,6 +113,11 @@ class GroupApiTest {
     }
 
     @Test
+    void metaReportsDemoModeOff() throws Exception {
+        mvc.perform(get("/meta")).andExpect(status().isOk()).andExpect(jsonPath("$.demo").value(false));
+    }
+
+    @Test
     void servesTheWebPage() throws Exception {
         mvc.perform(get("/index.html"))
                 .andExpect(status().isOk())

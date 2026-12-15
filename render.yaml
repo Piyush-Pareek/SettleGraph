@@ -1,0 +1,11 @@
+# Render Blueprint: New -> Blueprint -> pick this repo, and Render creates the service.
+services:
+  - type: web
+    name: settlegraph
+    runtime: docker
+    plan: free
+    healthCheckPath: /meta
+    envVars:
+      # Free live demo uses the in-memory H2 database. For MySQL, remove this and set DB_URL, DB_USERNAME, DB_PASSWORD.
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo

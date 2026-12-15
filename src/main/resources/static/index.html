@@ -82,8 +82,9 @@
   .exp small { color: var(--muted); display: block; }
 
   .empty { text-align: center; padding: 70px 20px; color: var(--muted); }
-  .empty h2 { color: var(--text); font-size: 22px; margin: 0 0 6px; }
+  .card.empty h2 { color: var(--text); font-size: 22px; margin: 0 0 6px; text-transform: none; letter-spacing: -0.01em; }
 
+  .demo-note { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: -12px 0 22px; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
            background: var(--text); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; transition: .2s; pointer-events: none; }
   .toast.show { opacity: 1; transform: translateX(-50%); }
@@ -96,6 +97,7 @@
     <h1>SettleGraph</h1>
     <span>split expenses, settle in the fewest payments</span>
   </header>
+  <div class="demo-note" id="demoNote" hidden>Live demo: data is kept in memory and resets when the free server restarts or sleeps. Feel free to try anything.</div>
 
   <div class="layout">
     <aside class="side">
@@ -316,6 +318,8 @@ $('#main').addEventListener('click', (e) => {
 });
 
 // ---------- start ----------
+api('GET', '/meta').then((m) => { if (m && m.demo) $('#demoNote').hidden = false; }).catch(() => {});
+
 run(async () => {
   await loadGroups();
   const fromHash = Number((location.hash.match(/group=(\d+)/) || [])[1]);
