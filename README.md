@@ -4,7 +4,7 @@ A REST API for splitting shared expenses in a group (hostel room, trip, flatmate
 Members add expenses like *"Rahul paid ₹900 for dinner, split between 3"*. SettleGraph tracks who owes whom
 and works out a short list of payments that settles everyone.
 
-**Stack:** Java 17 · Spring Boot 3 · Spring Data JPA · MySQL 8 · Maven · JUnit 5 / MockMvc (H2 for tests)
+**Stack:** Java 17 · Spring Boot 3 · Spring Data JPA · MySQL 8 · Maven · JUnit 5 / MockMvc (H2 for tests) · vanilla HTML/CSS/JS frontend
 
 ## Features
 
@@ -18,6 +18,18 @@ and works out a short list of payments that settles everyone.
   settle requests from paying the same debts twice.
 - **Exact money:** amounts are stored as whole paise (`BIGINT`), never `double`. ₹100 split 3 ways becomes
   33.34 + 33.33 + 33.33, so not a single paisa is lost.
+
+## Web app
+
+Open **http://localhost:8080** after starting the server. It's a single page with no build step and no framework
+([`static/index.html`](src/main/resources/static/index.html)) that calls the REST API:
+
+- create and switch between groups
+- add people and expenses, choosing who the cost is split between (shows the per-person share as you type)
+- balances as a diverging bar chart (green = gets money back, red = owes)
+- settle-up plan from `GET /settle/preview`, then **Mark as settled** records the payments in one transaction
+
+<!-- Add a screenshot here, e.g. ![SettleGraph](docs/screenshot.png) -->
 
 ## How the settle-up works
 
@@ -48,6 +60,7 @@ as plain Java with no Spring, so it is unit-tested on its own.
 | Method | Endpoint | Body | What it does |
 |---|---|---|---|
 | POST | `/groups` | `{"name":"Room 204"}` | Create a group |
+| GET | `/groups` | | List all groups with their members |
 | GET | `/groups/{id}` | | Group with its members |
 | POST | `/groups/{id}/members` | `{"name":"Rahul"}` | Add a member |
 | POST | `/groups/{id}/expenses` | see below | Add an expense |
@@ -90,10 +103,17 @@ Requirements: JDK 17+, Maven, MySQL 8 running locally.
 ```bash
 # the database is created automatically on first run (createDatabaseIfNotExist=true)
 export DB_USERNAME=root DB_PASSWORD=yourpassword
-mvn spring-boot:run          # API on http://localhost:8080
+mvn spring-boot:run          # web app + API on http://localhost:8080
 ```
 
 Configure with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (see `src/main/resources/application.properties`).
+
+No MySQL? Run it on an in-memory H2 database instead (data is lost when it stops):
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.useTestClasspath=true \
+  -Dspring-boot.run.arguments="--spring.datasource.url=jdbc:h2:mem:demo;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1 --spring.datasource.username=sa --spring.datasource.password= --spring.jpa.hibernate.ddl-auto=create-drop"
+```
 
 ## Tests
 

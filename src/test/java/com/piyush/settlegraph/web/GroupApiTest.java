@@ -98,6 +98,29 @@ class GroupApiTest {
     }
 
     @Test
+    void listsGroupsWithMembers() throws Exception {
+        long g = postJson("/groups", "{\"name\":\"Listed\"}", 201).get("id").asLong();
+        postJson("/groups/" + g + "/members", "{\"name\":\"Riya\"}", 201);
+
+        JsonNode all = json.readTree(mvc.perform(get("/groups")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        JsonNode listed = null;
+        for (JsonNode node : all) {
+            if (node.get("id").asLong() == g) listed = node;
+        }
+        org.junit.jupiter.api.Assertions.assertNotNull(listed);
+        org.junit.jupiter.api.Assertions.assertEquals("Riya", listed.get("members").get(0).get("name").asText());
+    }
+
+    @Test
+    void servesTheWebPage() throws Exception {
+        mvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("SettleGraph")));
+    }
+
+    @Test
     void validationAndNotFoundErrors() throws Exception {
         postJson("/groups", "{\"name\":\"\"}", 400);
         mvc.perform(get("/groups/999999/balances")).andExpect(status().isNotFound());

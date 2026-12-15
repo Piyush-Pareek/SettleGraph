@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SettleGraph</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230f766e%22/><text x=%2216%22 y=%2222%22 font-size=%2218%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22system-ui%22>₹</text></svg>">
+<style>
+  :root {
+    --bg: #fafaf9; --card: #ffffff; --text: #1c1917; --muted: #78716c; --line: #e7e5e4;
+    --accent: #0f766e; --accent-soft: #ccfbf1; --green: #15803d; --red: #b91c1c;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 28px; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  header span { color: var(--muted); font-size: 14px; }
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .layout > *, .grid2 > *, .expense-form > * { min-width: 0; }
+  @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  /* sidebar */
+  .side h2, .card h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  .group-list { list-style: none; margin: 0 0 12px; padding: 0; }
+  .group-list button { width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; }
+  .group-list button:hover { background: #f5f5f4; }
+  .group-list button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .group-list small { color: var(--muted); font-weight: 400; }
+
+  /* controls */
+  input, select { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: #f5f5f4; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; }
+  .row > input { flex: 1; }
+
+  /* main */
+  .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .title { display: flex; justify-content: space-between; align-items: baseline; }
+  .title h2 { font-size: 24px; margin: 0; letter-spacing: -0.02em; }
+  .title span { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 14px; background: #fff; }
+  label.chip { cursor: pointer; user-select: none; }
+  label.chip input { display: none; }
+  label.chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .expense-form { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+  @media (max-width: 560px) { .expense-form { grid-template-columns: 1fr; } }
+  .split-label { font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  .form-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
+  .hint { color: var(--muted); font-size: 13px; }
+
+  .bal { display: grid; grid-template-columns: 90px 1fr 100px; align-items: center; gap: 10px; padding: 7px 0; }
+  .bal + .bal { border-top: 1px solid #f5f5f4; }
+  .bal .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track { position: relative; height: 8px; background: #f5f5f4; border-radius: 4px; }
+  .track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+  .fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+  .amt { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pos { color: var(--green); } .neg { color: var(--red); } .zero { color: var(--muted); font-weight: 400; }
+
+  .pay { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+  .pay + .pay { border-top: 1px solid #f5f5f4; }
+  .pay .arrow { color: var(--muted); }
+  .pay .amt { margin-left: auto; }
+  .settled-msg { color: var(--muted); padding: 6px 0 2px; }
+
+  .exp { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; }
+  .exp + .exp { border-top: 1px solid #f5f5f4; }
+  .exp small { color: var(--muted); display: block; }
+
+  .empty { text-align: center; padding: 70px 20px; color: var(--muted); }
+  .empty h2 { color: var(--text); font-size: 22px; margin: 0 0 6px; }
+
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+           background: var(--text); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; transition: .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .toast.error { background: var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SettleGraph</h1>
+    <span>split expenses, settle in the fewest payments</span>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <h2>Groups</h2>
+      <ul class="group-list" id="groupList"></ul>
+      <form class="row" id="newGroupForm">
+        <input id="newGroupName" placeholder="New group" maxlength="100" required>
+        <button class="btn" type="submit">Add</button>
+      </form>
+    </aside>
+
+    <main class="main" id="main"></main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n) => '₹' + Math.abs(Number(n)).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+const state = { groups: [], current: null, expenses: [], balances: [], preview: null };
+
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
+  return data;
+}
+
+let toastTimer;
+function toast(msg, isError = false) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.className = 'toast'), 2600);
+}
+
+async function run(fn) {
+  try { await fn(); } catch (e) { toast(e.message, true); }
+}
+
+// ---------- data ----------
+async function loadGroups() {
+  state.groups = await api('GET', '/groups');
+}
+
+async function loadCurrent() {
+  if (!state.current) return;
+  const id = state.current.id;
+  const [group, expenses, balances, preview] = await Promise.all([
+    api('GET', `/groups/${id}`),
+    api('GET', `/groups/${id}/expenses`),
+    api('GET', `/groups/${id}/balances`),
+    api('GET', `/groups/${id}/settle/preview`),
+  ]);
+  Object.assign(state, { current: group, expenses, balances, preview });
+}
+
+async function selectGroup(id) {
+  state.current = state.groups.find((g) => g.id === id) || null;
+  location.hash = state.current ? `group=${id}` : '';
+  await loadCurrent();
+  render();
+}
+
+// ---------- render ----------
+function renderGroups() {
+  $('#groupList').innerHTML = state.groups.map((g) => `
+    <li><button data-group="${g.id}" class="${state.current && state.current.id === g.id ? 'active' : ''}">
+      <span>${esc(g.name)}</span><small>${g.members.length}</small>
+    </button></li>`).join('');
+}
+
+function renderMain() {
+  const main = $('#main');
+  const g = state.current;
+  if (!g) {
+    main.innerHTML = `<div class="card empty">
+      <h2>${state.groups.length ? 'Pick a group' : 'Create your first group'}</h2>
+      <p>A group is a set of people sharing costs: a hostel room, a trip, flatmates.</p></div>`;
+    return;
+  }
+
+  const members = g.members;
+  const maxAbs = Math.max(1, ...state.balances.map((b) => Math.abs(b.net)));
+  const balanceRows = state.balances.map((b) => {
+    const pct = (Math.abs(b.net) / maxAbs) * 50;
+    const cls = b.net > 0 ? 'pos' : b.net < 0 ? 'neg' : 'zero';
+    const fill = b.net > 0
+      ? `<div class="fill" style="left:50%;width:${pct}%;background:var(--green)"></div>`
+      : b.net < 0 ? `<div class="fill" style="right:50%;width:${pct}%;background:var(--red)"></div>` : '';
+    const label = b.net > 0 ? `+${inr(b.net)}` : b.net < 0 ? `−${inr(b.net)}` : 'settled';
+    return `<div class="bal"><span class="name">${esc(b.name)}</span><div class="track">${fill}</div><span class="amt ${cls}">${label}</span></div>`;
+  }).join('');
+
+  const payments = state.preview ? state.preview.payments : [];
+  const settleHtml = payments.length
+    ? payments.map((p) => `<div class="pay"><strong>${esc(p.fromName)}</strong><span class="arrow">pays</span><strong>${esc(p.toName)}</strong><span class="amt">${inr(p.amount)}</span></div>`).join('')
+      + `<div class="form-foot"><span class="hint">${payments.length === 1 ? '1 payment settles' : payments.length + ' payments settle'} everyone</span>
+         <button class="btn primary" id="settleBtn">Mark as settled</button></div>`
+    : `<div class="settled-msg">${state.expenses.length ? 'Everyone is settled up.' : 'Add an expense to see who owes whom.'}</div>`;
+
+  const expenseRows = state.expenses.length
+    ? state.expenses.slice().reverse().map((e) => `<div class="exp"><div>${esc(e.description)}<small>${esc(e.paidBy.name)} paid</small></div><span class="amt">${inr(e.amount)}</span></div>`).join('')
+    : `<div class="hint">No expenses yet.</div>`;
+
+  main.innerHTML = `
+    <div class="title"><h2>${esc(g.name)}</h2><span>${members.length} ${members.length === 1 ? 'person' : 'people'}</span></div>
+
+    <section class="card">
+      <h2>People</h2>
+      <div class="chips">${members.map((m) => `<span class="chip">${esc(m.name)}</span>`).join('') || '<span class="hint">Add the people in this group.</span>'}</div>
+      <form class="row" id="memberForm"><input id="memberName" placeholder="Name" maxlength="100" required><button class="btn" type="submit">Add person</button></form>
+    </section>
+
+    ${members.length ? `
+    <section class="card">
+      <h2>Add expense</h2>
+      <form id="expenseForm">
+        <div class="expense-form">
+          <input id="expDesc" placeholder="What was it? e.g. Dinner" maxlength="200" required>
+          <input id="expAmount" type="number" min="0.01" step="0.01" placeholder="Amount ₹" required>
+          <select id="expPaidBy" aria-label="Paid by">${members.map((m) => `<option value="${m.id}">${esc(m.name)} paid</option>`).join('')}</select>
+        </div>
+        <div class="split-label">Split equally between</div>
+        <div class="chips" id="splitChips">${members.map((m) => `<label class="chip"><input type="checkbox" value="${m.id}" checked>${esc(m.name)}</label>`).join('')}</div>
+        <div class="form-foot"><span class="hint" id="perHead"></span><button class="btn primary" type="submit">Add expense</button></div>
+      </form>
+    </section>` : ''}
+
+    <div class="grid2">
+      <section class="card"><h2>Balances</h2>${balanceRows || '<div class="hint">No one here yet.</div>'}</section>
+      <section class="card"><h2>Settle up</h2>${settleHtml}</section>
+    </div>
+
+    <section class="card"><h2>Expenses</h2>${expenseRows}</section>`;
+
+  updatePerHead();
+}
+
+function render() { renderGroups(); renderMain(); }
+
+function updatePerHead() {
+  const el = $('#perHead');
+  if (!el) return;
+  const amount = Number($('#expAmount').value);
+  const n = document.querySelectorAll('#splitChips input:checked').length;
+  el.textContent = amount > 0 && n > 0 ? `${inr(Math.floor((amount * 100) / n) / 100)} each` : '';
+}
+
+// ---------- events ----------
+$('#groupList').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-group]');
+  if (btn) run(() => selectGroup(Number(btn.dataset.group)));
+});
+
+$('#newGroupForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  run(async () => {
+    const g = await api('POST', '/groups', { name: $('#newGroupName').value.trim() });
+    $('#newGroupName').value = '';
+    await loadGroups();
+    await selectGroup(g.id);
+  });
+});
+
+$('#main').addEventListener('input', (e) => {
+  if (e.target.id === 'expAmount' || e.target.closest('#splitChips')) updatePerHead();
+});
+
+$('#main').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = state.current.id;
+  if (e.target.id === 'memberForm') {
+    run(async () => {
+      const name = $('#memberName').value.trim();
+      await api('POST', `/groups/${id}/members`, { name });
+      await loadGroups();
+      await loadCurrent();
+      render();
+      $('#memberName').focus();
+      toast(`${name} added`);
+    });
+  }
+  if (e.target.id === 'expenseForm') {
+    run(async () => {
+      const splitBetween = [...document.querySelectorAll('#splitChips input:checked')].map((c) => Number(c.value));
+      if (!splitBetween.length) throw new Error('Pick at least one person to split with');
+      await api('POST', `/groups/${id}/expenses`, {
+        description: $('#expDesc').value.trim(),
+        amount: Number($('#expAmount').value),
+        paidBy: Number($('#expPaidBy').value),
+        splitBetween,
+      });
+      await loadCurrent();
+      render();
+      toast('Expense added');
+    });
+  }
+});
+
+$('#main').addEventListener('click', (e) => {
+  if (e.target.id !== 'settleBtn') return;
+  e.target.disabled = true;
+  run(async () => {
+    const res = await api('POST', `/groups/${state.current.id}/settle`);
+    await loadCurrent();
+    render();
+    toast(`Settled with ${res.paymentCount} payment${res.paymentCount === 1 ? '' : 's'}`);
+  });
+});
+
+// ---------- start ----------
+run(async () => {
+  await loadGroups();
+  const fromHash = Number((location.hash.match(/group=(\d+)/) || [])[1]);
+  const first = state.groups.find((g) => g.id === fromHash) || state.groups[0];
+  if (first) await selectGroup(first.id);
+  else render();
+});
+</script>
+</body>
+</html>

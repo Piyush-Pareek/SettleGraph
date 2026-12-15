@@ -43,6 +43,14 @@ public class LedgerService {
     }
 
     @Transactional(readOnly = true)
+    public List<GroupView> listGroups() {
+        return groups.findAll().stream()
+                .map(g -> new GroupView(g.getId(), g.getName(),
+                        members.findByGroupIdOrderById(g.getId()).stream().map(LedgerService::view).toList()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public GroupView getGroup(Long groupId) {
         Group g = requireGroup(groupId);
         List<MemberView> list = members.findByGroupIdOrderById(groupId).stream()

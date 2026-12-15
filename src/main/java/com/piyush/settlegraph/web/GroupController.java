@@ -28,6 +28,11 @@ public class GroupController {
         return ledger.createGroup(req);
     }
 
+    @GetMapping
+    public List<GroupView> listGroups() {
+        return ledger.listGroups();
+    }
+
     @GetMapping("/{id}")
     public GroupView getGroup(@PathVariable Long id) {
         return ledger.getGroup(id);
