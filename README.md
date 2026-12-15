@@ -1,5 +1,7 @@
 # SettleGraph: Group Expense Splitter
 
+**Live demo:** https://settlegraph.onrender.com (free hosting: the first load can take up to a minute while the server wakes up)
+
 A REST API for splitting shared expenses in a group (hostel room, trip, flatmates).
 Members add expenses like *"Rahul paid ₹900 for dinner, split between 3"*. SettleGraph tracks who owes whom
 and works out a short list of payments that settles everyone.
